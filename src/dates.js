@@ -5,7 +5,10 @@
 const LOCAL_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
 export function isLocalDateTime(value) {
-  return typeof value === 'string' && LOCAL_PATTERN.test(value);
+  if (typeof value !== 'string' || !LOCAL_PATTERN.test(value)) return false;
+  // Tippfehler wie "30. Februar" oder "25 Uhr" würden sonst still auf einen anderen Tag rutschen.
+  const date = new Date(`${value}:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
 export function isValidTimeZone(timeZone) {

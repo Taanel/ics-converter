@@ -238,7 +238,7 @@ function eventBand(event, trip) {
     : '';
 
   return `
-<article class="band" data-rise id="${esc(event.id)}" data-start="${event.startUtc.toISOString()}" data-end="${event.endUtc.toISOString()}" data-title="${esc(event.title)}" aria-labelledby="${esc(event.id)}-title">
+<article class="band" data-rise id="${esc(event.id)}" data-start="${event.startUtc.toISOString()}" data-end="${event.endUtc.toISOString()}" data-title="${esc(event.title)}" data-when="${formatWeekdayShort(dayOf(event.start))} ${timeOf(event.start)}" aria-labelledby="${esc(event.id)}-title">
   <div class="picto">${icon(iconName, ICON_LABELS[iconName])}</div>
   <div>
     <div class="time-row">
@@ -338,9 +338,8 @@ const TRIP_SCRIPT = `(() => {
       : diff < HOUR ? 'in ' + Math.max(1, Math.round(diff / 6e4)) + ' Min.'
       : days === 0 ? 'heute, in ' + Math.round(diff / HOUR) + ' Std.'
       : days === 1 ? 'morgen' : 'in ' + days + ' Tagen';
-    const date = new Date(start);
-    const when = date.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '') + ' '
-      + date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    // Ortszeit der Reise (wie im Band darunter), nicht die Zeitzone des Handys
+    const when = next.dataset.when;
     const b = document.createElement('b');
     b.textContent = next.dataset.title;
     const span = document.createElement('span');
@@ -381,6 +380,10 @@ const TRIP_SCRIPT = `(() => {
 
   // Der Wegweiser oben erscheint erst, wenn das gelbe Band aus dem Bild ist.
   const bar = document.querySelector('.strip');
+  // Ist die Leiste schon beim Öffnen da, rückt der Kopf darunter, damit sie den Reisenamen nicht verdeckt.
+  if (!next || next.getBoundingClientRect().top >= innerHeight) {
+    document.querySelector('.head').style.paddingTop = bar.offsetHeight + 16 + 'px';
+  }
   if (!next) { bar.classList.add('show'); return; }
   new IntersectionObserver(([entry]) => {
     bar.classList.toggle('show', !entry.isIntersecting);
