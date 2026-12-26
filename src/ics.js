@@ -73,7 +73,15 @@ export function buildCalendar({ name, events, now = new Date() }) {
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
   ];
-  if (name) lines.push(`X-WR-CALNAME:${escapeText(name)}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT12H');
+  if (name) {
+    // NAME/REFRESH-INTERVAL sind der Standard (RFC 7986), die X-Zeilen verstehen Outlook und ältere Programme.
+    lines.push(
+      `NAME:${escapeText(name)}`,
+      `X-WR-CALNAME:${escapeText(name)}`,
+      'REFRESH-INTERVAL;VALUE=DURATION:PT12H',
+      'X-PUBLISHED-TTL:PT12H',
+    );
+  }
   for (const event of events) lines.push(...eventLines(event, stamp));
   lines.push('END:VCALENDAR');
   return lines.map(foldLine).join('\r\n') + '\r\n';

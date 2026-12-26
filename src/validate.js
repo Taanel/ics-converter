@@ -38,6 +38,10 @@ export function validateTrip(trip, fileName = 'Reisedatei') {
 
   const seenIds = new Set();
   trip.events.forEach((event, index) => {
+    if (!event || typeof event !== 'object') {
+      fail(`Termin ${index + 1}: ist kein gültiger Eintrag.`);
+      return;
+    }
     const where = `Termin ${index + 1}${event.id ? ` ("${event.id}")` : ''}`;
     if (!SLUG_PATTERN.test(event.id ?? '')) {
       fail(`${where}: "id" fehlt oder ist ungültig, z. B. "bus-hin".`);

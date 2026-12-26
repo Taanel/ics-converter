@@ -81,7 +81,7 @@ async function loadTrips(tripsDir) {
     errors.push(...validateTrip(trip, file));
     trips.push(trip);
   }
-  const slugs = trips.map((t) => t.slug);
+  const slugs = trips.map((t) => t?.slug);
   slugs.forEach((slug, i) => {
     if (slugs.indexOf(slug) !== i) errors.push(`Der slug "${slug}" wird von mehreren Reisen benutzt.`);
   });
@@ -106,29 +106,31 @@ export async function build({
   }
   const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
 
-  await rm(outDir, { recursive: true, force: true });
-  await mkdir(outDir, { recursive: true });
-  await cp(path.join(ROOT, 'src', 'assets'), path.join(outDir, 'assets'), { recursive: true });
-
   const written = ['index.html'];
   const prepared = trips.map((trip) => prepareTrip(trip, base));
 
+  // Erst alles erzeugen, dann die alte Ausgabe löschen: bei einem Fehler bleibt dist/ heil.
+  const output = [];
   for (const trip of prepared) {
-    const dir = path.join(outDir, trip.slug);
-    await mkdir(dir, { recursive: true });
-    await writeFile(path.join(dir, 'index.html'), renderTripPage(trip));
+    output.push([`${trip.slug}/index.html`, renderTripPage(trip)]);
     for (const event of trip.events) {
-      await writeFile(path.join(dir, `${event.id}.ics`), buildCalendar({ events: [event.calendarEvent], now }));
+      output.push([`${trip.slug}/${event.id}.ics`, buildCalendar({ events: [event.calendarEvent], now })]);
       written.push(`${trip.slug}/${event.id}.ics`);
     }
-    await writeFile(
-      path.join(dir, 'alle.ics'),
+    output.push([
+      `${trip.slug}/alle.ics`,
       buildCalendar({ name: trip.title, events: trip.events.map((e) => e.calendarEvent), now }),
-    );
+    ]);
     written.push(`${trip.slug}/index.html`, `${trip.slug}/alle.ics`);
   }
+  output.push(['index.html', renderIndexPage(prepared)]);
 
-  await writeFile(path.join(outDir, 'index.html'), renderIndexPage(prepared));
+  await rm(outDir, { recursive: true, force: true });
+  await mkdir(outDir, { recursive: true });
+  await cp(path.join(ROOT, 'src', 'assets'), path.join(outDir, 'assets'), { recursive: true });
+  for (const trip of prepared) await mkdir(path.join(outDir, trip.slug), { recursive: true });
+  for (const [file, content] of output) await writeFile(path.join(outDir, file), content);
+
   return { trips: prepared, files: written };
 }
 

@@ -20,7 +20,13 @@ const TYPES = {
 };
 
 createServer(async (req, res) => {
-  const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  } catch {
+    res.writeHead(400).end(); // z. B. "/%zz" – sonst würde der Server abstürzen
+    return;
+  }
   let file = path.join(DIST, urlPath);
   if (!file.startsWith(DIST)) {
     res.writeHead(403).end();

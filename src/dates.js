@@ -20,9 +20,17 @@ export function isValidTimeZone(timeZone) {
   }
 }
 
+// Ein Intl.DateTimeFormat zu bauen ist teuer, darum pro Einstellung nur einmal.
+const formatters = new Map();
+function formatter(locale, options) {
+  const key = `${locale} ${JSON.stringify(options)}`;
+  if (!formatters.has(key)) formatters.set(key, new Intl.DateTimeFormat(locale, options));
+  return formatters.get(key);
+}
+
 // Wie viele Millisekunden liegt die Zeitzone zum Zeitpunkt `timestamp` vor UTC?
 function timeZoneOffset(timestamp, timeZone) {
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const parts = formatter('en-US', {
     timeZone,
     hourCycle: 'h23',
     year: 'numeric', month: '2-digit', day: '2-digit',
@@ -61,7 +69,7 @@ export function dayOf(local) {
 // "2026-10-16" → "Freitag, 16. Oktober"
 export function formatDay(day) {
   const date = new Date(`${day}T12:00:00Z`);
-  return new Intl.DateTimeFormat('de-DE', {
+  return formatter('de-DE', {
     weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
   }).format(date);
 }
@@ -69,7 +77,7 @@ export function formatDay(day) {
 // "2026-10-18" → "So"
 export function formatWeekdayShort(day) {
   const date = new Date(`${day}T12:00:00Z`);
-  return new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: 'UTC' })
+  return formatter('de-DE', { weekday: 'short', timeZone: 'UTC' })
     .format(date)
     .replace('.', '');
 }

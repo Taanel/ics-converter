@@ -42,3 +42,11 @@ test('Kalender hat gültige Struktur mit CRLF-Zeilenenden', () => {
   assert.match(ics, /X-WR-CALNAME:Test/);
   assert.match(ics, /TRIGGER:-PT30M/);
 });
+
+test('Abo-Kalender hat Name und Aktualisierung als Standard- und Outlook-Zeilen', async () => {
+  const { buildCalendar } = await import('../src/ics.js');
+  const ics = buildCalendar({ name: 'Prag', events: [] });
+  for (const line of ['NAME:Prag', 'REFRESH-INTERVAL;VALUE=DURATION:PT12H', 'X-PUBLISHED-TTL:PT12H']) {
+    assert.ok(ics.includes(`\r\n${line}\r\n`), line);
+  }
+});

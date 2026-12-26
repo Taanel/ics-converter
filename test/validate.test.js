@@ -33,6 +33,16 @@ test('fehlende Felder und falsche Formate werden erkannt', () => {
   assert.match(errors, /"location"/);
 });
 
+test('unmögliche Daten und Uhrzeiten werden abgelehnt', () => {
+  for (const start of ['2026-02-30T10:00', '2026-10-16T25:00', '2026-13-01T10:00']) {
+    const trip = {
+      slug: 'a', title: 'A', timezone: 'Europe/Berlin',
+      events: [{ id: 'x', title: 'X', location: 'X', start, end: '2027-03-05T10:00' }],
+    };
+    assert.match(validateTrip(trip).join('\n'), /"start"/, start);
+  }
+});
+
 test('Ende vor Start und doppelte IDs werden erkannt', () => {
   const trip = validTrip();
   trip.events[0].end = '2026-10-16T10:00';
